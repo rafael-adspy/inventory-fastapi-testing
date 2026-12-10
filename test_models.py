@@ -226,3 +226,231 @@ def test_valid_prices(valid_price):
     )
     assert product.price == valid_price
 
+@pytest.mark.parametrize(
+    "invalid_inventory",
+    [
+        1.5,
+        "10",
+        None,
+        True,
+        False,
+    ],
+)
+def test_inventory_integer(invalid_inventory):
+    with pytest.raises(TypeError, match="Inventory must be an integer."):
+        Product(
+            name="Cement 50kg",
+            category="Construction",
+            price=Decimal("35.5"),
+            inventory=invalid_inventory  #type: ignore
+        )
+
+def test_inventory_can_be_zero():
+    product = Product(
+        name="Cement 50kg",
+        category="Construction",
+        price=Decimal("35.5"),
+        inventory=0
+    )
+    assert product.inventory == 0
+
+def test_inventory_cannot_be_negative():
+    with pytest.raises(
+        ValueError,
+        match="Inventory cannot be negative."
+    ):
+        Product(
+            name="Cement 50kg",
+            category="Construction",
+            price=Decimal("35.5"),
+            inventory=-1
+        )
+
+def test_increase_price():
+    product = Product(
+        name="Cement 50kg",
+        category="Construction",
+        price=Decimal("35.5"),
+        inventory=70
+    )
+    product.increase_price(Decimal("5.0"))
+    assert product.price == Decimal("40.5")
+
+
+def test_decrease_price():
+    product = Product(
+        name="Cement 50kg",
+        category="Construction",
+        price=Decimal("35.5"),
+        inventory=70
+    )
+    product.decrease_price(Decimal("5"))
+    assert product.price == Decimal("30.5")
+
+
+@pytest.mark.parametrize(
+    "amount",
+    [
+        Decimal("0"),
+        Decimal("-1"),
+    ],
+)
+def test_increase_price_positive_amount(amount):
+    product = Product(
+        name="Cement 50kg",
+        category="Construction",
+        price=Decimal("35.5"),
+        inventory=70
+    )
+    with pytest.raises(
+        ValueError,
+        match="Amount must be greater than zero."
+    ):
+        product.increase_price(amount)
+
+
+@pytest.mark.parametrize(
+    "amount",
+    [
+        Decimal("0"),
+        Decimal("-1"),
+    ],
+)
+def test_decrease_price_positive_amount(amount):
+    product = Product(
+        name="Cement 25kg",
+        category="Construction",
+        price=Decimal("24.9"),
+        inventory=40
+    )
+    with pytest.raises(
+        ValueError,
+        match="Amount must be greater than zero."
+    ):
+        product.decrease_price(amount)
+
+
+def test_decrease_price_cannot_be_negative():
+    product = Product(
+        name="Paint Red 20L",
+        category="Paint",
+        price=Decimal("149.9"),
+        inventory=10
+    )
+    with pytest.raises(
+        ValueError,
+        match="Price must be greater than zero."
+    ):
+        product.decrease_price(Decimal("159.9"))
+
+def test_increase_inventory():
+    product = Product(
+        name="Paint Black 5L",
+        category="Paint",
+        price=Decimal("19.9"),
+        inventory=8
+    )
+    product.increase_inventory(2)
+    assert product.inventory == 10
+
+
+def test_decrease_inventory():
+    product = Product(
+        name="Cement 25kg",
+        category="Construction",
+        price=Decimal("24.9"),
+        inventory=15
+    )
+    product.decrease_inventory(5)
+    assert product.inventory == 10
+
+
+@pytest.mark.parametrize(
+    "quantity",
+    [
+        0,
+        -1,
+        -10,
+        1.0,
+        "1",
+        True
+    ],
+)
+def test_increase_inventory_positive_quantity(quantity):
+    product = Product(
+        name="Cement 50kg",
+        category="Construction",
+        price=Decimal("35.5"),
+        inventory=10,
+    )
+    with pytest.raises(
+            (TypeError, ValueError),
+    ):
+        product.increase_inventory(quantity)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "quantity",
+    [
+        0,
+        -1,
+        -10,
+        1.0,
+        "1",
+        True,
+    ],
+)
+def test_decrease_inventory_positive_quantity(quantity):
+    product = Product(
+        name="Cement 25kg",
+        category="Construction",
+        price=Decimal("24.9"),
+        inventory=20,
+    )
+    with pytest.raises(
+            (TypeError, ValueError),
+    ):
+        product.decrease_inventory(quantity)  # type: ignore[arg-type]
+
+
+def test_decrease_inventory_exceeds_stock():
+    product = Product(
+        name="Cement",
+        category="Construction",
+        price=Decimal("25.00"),
+        inventory=10,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Insufficient inventory",
+    ):
+        product.decrease_inventory(11)
+
+
+def test_decrease_inventory_can_remove_all_stock():
+    product = Product(
+        name="Cement",
+        category="Construction",
+        price=Decimal("25.00"),
+        inventory=10,
+    )
+
+    product.decrease_inventory(10)
+
+    assert product.inventory == 0
+
+
+def test_product_repr():
+    product = Product(
+        name="Cement",
+        category="Construction",
+        price=Decimal("25.00"),
+        inventory=10,
+        product_id=1,
+    )
+
+    assert repr(product) == (
+        "Product(name='Cement', category='Construction', "
+        "price=25.00, inventory=10, id=1)"
+    )
